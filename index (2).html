@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>夜市爭霸：台灣小吃對戰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #16141a;
+      --table-felt: #211c24;
+      --amber: #f59e0b;
+      --neon-red: #ef4444;
+      --neon-gold: #fbbf24;
+      --card-cream: #fef3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.22), transparent 38%),
+        radial-gradient(circle at 85% 12%, rgba(239, 68, 68, 0.22), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.14), transparent 45%),
+        linear-gradient(180deg, #1b1620 0%, #121016 100%);
+      color: #fff8eb;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* 夜市燈籠背景裝飾 */
+    .lantern-glow {
+      position: fixed;
+      top: -12px;
+      width: 110px;
+      height: 110px;
+      border-radius: 9999px;
+      filter: blur(36px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: lanternPulse 4s ease-in-out infinite alternate;
+    }
+    @keyframes lanternPulse {
+      from { opacity: 0.3; transform: scale(0.95); }
+      to { opacity: 0.55; transform: scale(1.08); }
+    }
+
+    /* 牌桌區域 */
+    .battlefield-mat {
+      background:
+        linear-gradient(180deg, rgba(45, 34, 40, 0.72), rgba(28, 22, 28, 0.85));
+      border: 1.5px solid rgba(251, 191, 36, 0.28);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 卡牌樣式 */
+    .game-card {
+      transition: transform 0.18s cubic-bezier(.22, 1, .36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+    .game-card:active {
+      transform: scale(0.96);
+    }
+    .card-selected {
+      transform: translateY(-10px) scale(1.05) !important;
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 0 2px #fbbf24, 0 0 22px rgba(251, 191, 36, 0.75) !important;
+      z-index: 20;
+    }
+
+    /* 可攻擊／可選目標高亮 */
+    .target-valid {
+      animation: targetPulse 1s ease-in-out infinite alternate;
+      cursor: pointer;
+    }
+    @keyframes targetPulse {
+      from { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 0 12px rgba(251, 191, 36, 0.35); }
+      to { box-shadow: 0 0 0 3px rgba(251, 191, 36, 1), 0 0 24px rgba(245, 158, 11, 0.85); }
+    }
+
+    .minion-ready {
+      box-shadow: 0 0 0 2px #22c55e, 0 0 16px rgba(34, 197, 94, 0.65);
+    }
+    .minion-taunt {
+      border-color: #f59e0b !important;
+      border-style: double !important;
+      border-width: 3px !important;
+    }
+    .minion-frozen {
+      filter: saturate(0.75) brightness(1.08);
+      box-shadow: 0 0 0 2px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.75) !important;
+    }
+
+    /* 震動與浮動文字 */
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1deg); }
+      40% { transform: translateX(6px) rotate(1deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake {
+      animation: hitShake 0.32s ease;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      35% { transform: translate(-50%, -18px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.95); }
+    }
+    .floating-text {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 1.25rem;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      z-index: 60;
+      animation: floatUp 0.95s ease-out forwards;
+    }
+
+    /* 甘丹套餐連擊橫幅 */
+    @keyframes comboPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-3deg); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
+      80% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -62%) scale(0.92); }
+    }
+    .combo-banner {
+      position: fixed;
+      top: 44%;
+      left: 50%;
+      z-index: 70;
+      pointer-events: none;
+      animation: comboPop 1.8s cubic-bezier(.22, 1, .36, 1) forwards;
+    }
+
+    /* 隱藏捲軸但保留滑動 */
+    .hand-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .hand-scroll::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+    }
+    .hand-scroll::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-[100dvh]">
+
+  <!-- 燈籠氛圍光 -->
+  <div class="lantern-glow left-6 bg-red-500"></div>
+  <div class="lantern-glow right-6 bg-amber-400" style="animation-delay: 1.5s;"></div>
+
+  <!-- 遊戲主容器（手機滿版、桌面置中精緻比例） -->
+  <div id="app" class="relative z-10 w-full max-w-2xl min-h-[100dvh] flex flex-col px-2.5 py-2 gap-1.5">
+
+    <!-- 1. 敵方狀態列（夜市霸主） -->
+    <header id="enemy-boss-box" class="flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#2c171b] via-[#3a1b20] to-[#281519] border border-red-400/40 px-3 py-2 shadow-lg transition-all">
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-amber-600 flex items-center justify-center text-2xl border-2 border-amber-300 shadow-inner">
+          👹
+          <span id="enemy-turn-dot" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-400 border border-white animate-ping"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="font-black text-sm sm:text-base tracking-wide text-amber-200">夜市霸主</h2>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/30 border border-red-300/40 text-red-200 font-bold">敵方攤位</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 text-xs font-bold">
+            <span class="text-rose-300">❤️ 口碑 <span id="enemy-hp" class="text-white text-sm">30</span>/30</span>
+            <span class="text-amber-300">🔥 <span id="enemy-mana">2</span>/<span id="enemy-max-mana">2</span></span>
+            <span class="text-slate-300">🃏 <span id="enemy-deck-count">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="mute-btn" class="px-2.5 py-1.5 rounded-xl bg-black/35 border border-amber-300/30 text-xs font-bold text-amber-100 hover:bg-black/50 active:scale-95 transition" title="音效開關">
+          🔊
+        </button>
+        <button id="restart-mini-btn" class="px-2.5 py-1.5 rounded-xl bg-black/35 border border-amber-300/30 text-xs font-bold text-amber-100 hover:bg-black/50 active:scale-95 transition" title="重新開始">
+          ↻
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 戰場區（敵方 4 格 / 中央分隔 / 我方 4 格） -->
+    <main class="battlefield-mat flex-1 flex flex-col justify-between rounded-2xl p-2 sm:p-3 gap-2 min-h-[300px]">
+
+      <!-- 敵方小吃區 -->
+      <section aria-label="敵方場上小吃" class="flex-1 flex flex-col justify-center">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="text-[11px] font-bold text-red-200/80 tracking-wider">敵方攤位（上限 4 道）</span>
+          <span id="enemy-hand-info" class="text-[11px] text-amber-200/70">敵方手牌：3</span>
+        </div>
+        <div id="enemy-board" class="grid grid-cols-4 gap-1.5 sm:gap-2 min-h-[108px] sm:min-h-[122px]">
+          <!-- JS 動態渲染 -->
+        </div>
+      </section>
+
+      <!-- 中央分隔：回合橫幅與戰報 -->
+      <div class="relative flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/45 border border-amber-400/35">
+        <div id="turn-badge" class="shrink-0 text-[11px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 shadow">
+          第 1 回合 • 我方
+        </div>
+        <div id="battle-log" class="text-[11px] sm:text-xs text-amber-100/90 font-medium truncate flex-1 text-right">
+          點選下方手牌開始出餐！
+        </div>
+      </div>
+
+      <!-- 我方小吃區（甘丹家） -->
+      <section aria-label="我方場上小吃" class="flex-1 flex flex-col justify-center">
+        <div id="player-board" class="grid grid-cols-4 gap-1.5 sm:gap-2 min-h-[108px] sm:min-h-[122px]">
+          <!-- JS 動態渲染 -->
+        </div>
+        <div class="flex items-center justify-between px-1 mt-1">
+          <span class="text-[11px] font-bold text-amber-200/90 tracking-wider">甘丹家攤位（點選綠框小吃可攻擊）</span>
+          <span id="combo-hint" class="text-[11px] text-amber-300/90 font-bold">連擊：肉燥飯＋打豬飯 / 喝頂紅</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. 我方狀態列與結束回合按鈕 -->
+    <section id="player-status-box" class="flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#1e2620] via-[#272017] to-[#2c1f13] border border-amber-400/45 px-3 py-2 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-2xl border-2 border-yellow-200 shadow-inner">
+          🏮
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="font-black text-sm sm:text-base text-yellow-200">甘丹家</h2>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold">我方</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 text-xs font-bold">
+            <span class="text-emerald-300">❤️ <span id="player-hp" class="text-white text-sm">30</span>/30</span>
+            <span class="text-amber-300">🔥 <span id="player-mana">2</span>/<span id="player-max-mana">2</span></span>
+            <span class="text-slate-300">🃏 <span id="player-deck-count">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <button id="end-turn-btn" class="px-4 py-2.5 rounded-xl font-black text-sm tracking-wide bg-gradient-to-b from-amber-300 to-orange-500 text-stone-950 border border-yellow-100 shadow-[0_0_18px_rgba(251,191,36,0.55)] active:scale-95 transition">
+        結束回合
+      </button>
+    </section>
+
+    <!-- 4. 手牌區（可橫向滑動） -->
+    <section aria-label="我方手牌" class="rounded-2xl bg-black/45 border border-amber-400/25 px-2 pt-2 pb-2.5">
+      <div class="flex items-center justify-between px-1 mb-1">
+        <span id="selection-hint" class="text-[11px] font-bold text-amber-200">手牌（點選卡片再點選目標）</span>
+        <button id="cancel-select-btn" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-500/30 border border-red-300/50 text-red-100">取消選取</button>
+      </div>
+      <div id="player-hand" class="hand-scroll flex items-stretch gap-2 overflow-x-auto pb-1 px-0.5 min-h-[154px]">
+        <!-- JS 動態渲染 -->
+      </div>
+    </section>
+  </div>
+
+  <!-- 勝負結算視窗 -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#2f1d17] to-[#1a1316] border-2 border-amber-400 p-6 text-center shadow-[0_0_40px_rgba(251,191,36,0.45)]">
+      <div id="result-emoji" class="text-6xl mb-2">🏆</div>
+      <h2 id="result-title" class="text-2xl font-black text-amber-300 mb-1">夜市稱霸！</h2>
+      <p id="result-desc" class="text-sm text-amber-100/90 mb-5">甘丹家的招牌香味征服了整條夜市！</p>
+      <button id="play-again-btn" class="w-full py-3 rounded-2xl font-black text-base bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-stone-950 shadow-lg active:scale-95 transition">
+        再來一局
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. 音效系統 (Web Audio API 合成，無外部音檔)
+      // ============================================================
+      const AudioFX = {
+        ctx: null,
+        muted: false,
+        ensure() {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        tone(freq, duration = 0.08, type = 'triangle', volume = 0.09, slideTo = null) {
+          if (this.muted) return;
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+          } catch (_) {}
+        },
+        tap() { this.tone(520, 0.05, 'sine', 0.06); },
+        play() { this.tone(330, 0.12, 'triangle', 0.1, 660); },
+        attack() { this.tone(180, 0.14, 'sawtooth', 0.1, 70); },
+        heal() { this.tone(440, 0.18, 'sine', 0.08, 880); },
+        combo() {
+          this.tone(523, 0.12, 'triangle', 0.12);
+          setTimeout(() => this.tone(659, 0.12, 'triangle', 0.12), 90);
+          setTimeout(() => this.tone(784, 0.25, 'triangle', 0.14), 180);
+        },
+        freeze() { this.tone(920, 0.16, 'sine', 0.08, 420); },
+        win() {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.12), i * 110));
+        },
+        lose() {
+          [392, 349, 294, 220].forEach((f, i) => setTimeout(() => this.tone(f, 0.24, 'sawtooth', 0.08), i * 130));
+        }
+      };
+
+      // ============================================================
+      // 2. 卡牌資料庫（台灣夜市小吃完整設定）
+      //    日後若要換成自訂插畫，只需在 CARD_DB 新增 imgUrl 並在渲染處替換 icon
+      // ============================================================
+      const CARD_DB = {
+        luroufan: {
+          id: 'luroufan', name: '肉燥飯', cost: 2, type: '主食', icon: '🍚',
+          grad: 'from-amber-700 to-orange-900',
+          atk: 2, hp: 3,
+          desc: '甘丹招牌：回合開始若場上有飲料，+1/+1。',
+          tags: ['gandan']
+        },
+        dazhufan: {
+          id: 'dazhufan', name: '台式打豬飯', cost: 4, type: '主食', icon: '🍛',
+          grad: 'from-orange-600 to-red-800',
+          atk: 4, hp: 4, charge: true,
+          desc: '衝鋒：登場即可立即攻擊。',
+          tags: ['gandan']
+        },
+        hedinghong: {
+          id: 'hedinghong', name: '喝頂紅', cost: 1, type: '手搖', icon: '🧋',
+          grad: 'from-rose-600 to-red-900',
+          targetType: 'none', isDrink: true,
+          desc: '恢復我方攤位 4 點口碑並抽 1 張牌。'
+        },
+        liangfen: {
+          id: 'liangfen', name: '甘丹涼粉', cost: 2, type: '手搖', icon: '🧊',
+          grad: 'from-teal-500 to-emerald-800',
+          targetType: 'ally_or_hero', isDrink: true,
+          desc: '友方小吃 +0/+3 與護盾，或恢復攤位 3 點口碑。'
+        },
+        egg: {
+          id: 'egg', name: '半熟荷包蛋', cost: 1, type: '加料', icon: '🍳',
+          grad: 'from-yellow-500 to-amber-700',
+          targetType: 'ally_minion',
+          desc: '給予 1 個友方小吃 +2/+1。'
+        },
+        dongquan: {
+          id: 'dongquan', name: '東泉辣椒醬', cost: 2, type: '加料', icon: '🌶️',
+          grad: 'from-red-500 to-orange-800',
+          targetType: 'ally_minion',
+          desc: '友方小吃 +3/+0，並立刻對敵方造成 1 點傷害。'
+        },
+        stinky: {
+          id: 'stinky', name: '臭豆腐', cost: 3, type: '主食', icon: '🟨',
+          grad: 'from-lime-700 to-amber-900',
+          atk: 2, hp: 4, battlecryAoe: 1,
+          desc: '惡臭光環：登場時對所有敵方小吃造成 1 點傷害。'
+        },
+        chicken: {
+          id: 'chicken', name: '脆皮大雞排', cost: 4, type: '主食', icon: '🍗',
+          grad: 'from-amber-500 to-orange-800',
+          atk: 5, hp: 2,
+          desc: '高爆發：香脆誘人，傷害驚人。'
+        },
+        beefsoup: {
+          id: 'beefsoup', name: '溫體牛肉湯', cost: 3, type: '主食', icon: '🍲',
+          grad: 'from-red-700 to-stone-900',
+          atk: 3, hp: 4, taunt: true,
+          desc: '嘲諷：敵方必須先攻擊這道小吃。'
+        },
+        boba: {
+          id: 'boba', name: '珍珠奶茶', cost: 2, type: '手搖', icon: '🥤',
+          grad: 'from-amber-600 to-stone-900',
+          targetType: 'none', isDrink: true,
+          desc: '隨機對敵方單位或攤位射出 3 次 1 點傷害。'
+        },
+        mango: {
+          id: 'mango', name: '芒果冰', cost: 3, type: '手搖', icon: '🍧',
+          grad: 'from-yellow-400 to-sky-700',
+          targetType: 'enemy_any', isDrink: true,
+          desc: '對敵方目標造成 2 點傷害並凍結（下回合無法攻擊）。'
+        }
+      };
+
+      const BASE_DECK_IDS = [
+        'luroufan', 'luroufan',
+        'dazhufan', 'dazhufan',
+        'hedinghong', 'hedinghong',
+        'liangfen', 'liangfen',
+        'egg', 'egg',
+        'dongquan', 'dongquan',
+        'stinky', 'stinky',
+        'chicken', 'chicken',
+        'beefsoup', 'beefsoup',
+        'boba', 'boba',
+        'mango', 'mango'
+      ];
+
+      // ============================================================
+      // 3. 遊戲狀態
+      // ============================================================
+      let uidCounter = 1;
+      const MAX_BOARD = 4;
+      const MAX_HAND = 7;
+
+      const state = {
+        turn: 1,
+        activeSide: 'player', // 'player' | 'enemy'
+        gameOver: false,
+        busy: false,
+        selectedHandUid: null,
+        selectedMinionUid: null,
+        comboTriggeredThisTurn: false,
+        player: {
+          hp: 30, maxHp: 30, mana: 2, maxMana: 2,
+          deck: [], hand: [], board: [],
+          drinkPlayedThisTurn: false
+        },
+        enemy: {
+          hp: 30, maxHp: 30, mana: 2, maxMana: 2,
+          deck: [], hand: [], board: [],
+          drinkPlayedThisTurn: false
+        }
+      };
+
+      // DOM 快取
+      const el = {
+        enemyHp: document.getElementById('enemy-hp'),
+        enemyMana: document.getElementById('enemy-mana'),
+        enemyMaxMana: document.getElementById('enemy-max-mana'),
+        enemyDeckCount: document.getElementById('enemy-deck-count'),
+        enemyHandInfo: document.getElementById('enemy-hand-info'),
+        enemyBossBox: document.getElementById('enemy-boss-box'),
+        enemyTurnDot: document.getElementById('enemy-turn-dot'),
+        enemyBoard: document.getElementById('enemy-board'),
+
+        playerHp: document.getElementById('player-hp'),
+        playerMana: document.getElementById('player-mana'),
+        playerMaxMana: document.getElementById('player-max-mana'),
+        playerDeckCount: document.getElementById('player-deck-count'),
+        playerStatusBox: document.getElementById('player-status-box'),
+        playerBoard: document.getElementById('player-board'),
+        playerHand: document.getElementById('player-hand'),
+
+        turnBadge: document.getElementById('turn-badge'),
+        battleLog: document.getElementById('battle-log'),
+        selectionHint: document.getElementById('selection-hint'),
+        cancelSelectBtn: document.getElementById('cancel-select-btn'),
+        endTurnBtn: document.getElementById('end-turn-btn'),
+        muteBtn: document.getElementById('mute-btn'),
+        restartMiniBtn: document.getElementById('restart-mini-btn'),
+
+        resultModal: document.getElementById('result-modal'),
+        resultEmoji: document.getElementById('result-emoji'),
+        resultTitle: document.getElementById('result-title'),
+        resultDesc: document.getElementById('result-desc'),
+        playAgainBtn: document.getElementById('play-again-btn')
+      };
+
+      // ============================================================
+      // 4. 工具函式（洗牌、抽牌、視覺特效）
+      // ============================================================
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function makeCardInstance(cardId) {
+        const tpl = CARD_DB[cardId];
+        return { ...tpl, uid: 'c' + (uidCounter++) };
+      }
+
+      function logMsg(msg) {
+        el.battleLog.textContent = msg;
+      }
+
+      function showFloating(targetEl, text, color = '#fbbf24') {
+        if (!targetEl) return;
+        const rect = targetEl.getBoundingClientRect();
+        const span = document.createElement('div');
+        span.className = 'floating-text';
+        span.style.left = (rect.left + rect.width / 2) + 'px';
+        span.style.top = (rect.top + rect.height / 2) + 'px';
+        span.style.color = color;
+        span.textContent = text;
+        document.body.appendChild(span);
+        setTimeout(() => span.remove(), 980);
+      }
+
+      function shakeEl(targetEl) {
+        if (!targetEl) return;
+        targetEl.classList.remove('shake');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('shake');
+      }
+
+      function showComboBanner(subtitle = '甘丹套餐連擊！') {
+        AudioFX.combo();
+        const div = document.createElement('div');
+        div.className = 'combo-banner';
+        div.innerHTML = `
+          <div class="px-5 py-3 rounded-2xl bg-gradient-to-r from-red-600 via-amber-500 to-yellow-400 border-2 border-white shadow-[0_0_32px_rgba(251,191,36,0.95)] text-center">
+            <div class="text-xl sm:text-2xl font-black text-stone-950 tracking-wider">🔥 甘丹套餐連擊！ 🔥</div>
+            <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${subtitle}</div>
+          </div>
+        `;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 1850);
+      }
+
+      function drawCard(side, count = 1) {
+        const s = state[side];
+        for (let i = 0; i < count; i++) {
+          if (s.deck.length === 0) {
+            s.deck = shuffle(BASE_DECK_IDS).map(makeCardInstance);
+          }
+          if (s.hand.length < MAX_HAND) {
+            s.hand.push(s.deck.pop());
+          }
+        }
+      }
+
+      function checkVictory() {
+        if (state.gameOver) return true;
+        if (state.enemy.hp <= 0) {
+          state.enemy.hp = 0;
+          state.gameOver = true;
+          AudioFX.win();
+          el.resultEmoji.textContent = '🏆';
+          el.resultTitle.textContent = '夜市稱霸！';
+          el.resultDesc.textContent = '甘丹家的招牌小吃徹底征服了夜市霸主！';
+          el.resultModal.classList.remove('hidden');
+          render();
+          return true;
+        }
+        if (state.player.hp <= 0) {
+          state.player.hp = 0;
+          state.gameOver = true;
+          AudioFX.lose();
+          el.resultEmoji.textContent = '😢';
+          el.resultTitle.textContent = '攤位打烊...';
+          el.resultDesc.textContent = '別氣餒，備好料再戰一場逆轉勝！';
+          el.resultModal.classList.remove('hidden');
+          render();
+          return true;
+        }
+        return false;
+      }
+
+      // ============================================================
+      // 5. 核心戰鬥與連擊邏輯
+      // ============================================================
+      function triggerGandanCombo(reason) {
+        if (state.comboTriggeredThisTurn) return;
+        state.comboTriggeredThisTurn = true;
+        // 連擊效果：對敵方霸主造成 2 點傷害，並讓我方場上所有小吃 +1/+1
+        state.enemy.hp -= 2;
+        state.player.board.forEach(m => {
+          m.atk += 1;
+          m.hp += 1;
+          m.maxHp += 1;
+        });
+        showComboBanner(`${reason}：全場 +1/+1 且對霸主造成 2 傷！`);
+        showFloating(el.enemyBossBox, '-2 連擊!', '#fbbf24');
+        shakeEl(el.enemyBossBox);
+        logMsg(`觸發「甘丹套餐連擊！」${reason}`);
+        checkVictory();
+      }
+
+      function dealDamageToMinion(side, minion, dmg) {
+        if (!minion || dmg <= 0) return;
+        const dom = document.querySelector(`[data-minion-uid="${minion.uid}"]`);
+        if (minion.shield) {
+          minion.shield = false;
+          showFloating(dom, '護盾抵擋', '#38bdf8');
+          AudioFX.tap();
+          return;
+        }
+        minion.hp -= dmg;
+        showFloating(dom, `-${dmg}`, '#f87171');
+        shakeEl(dom);
+      }
+
+      function cleanupDead() {
+        state.player.board = state.player.board.filter(m => m.hp > 0);
+        state.enemy.board = state.enemy.board.filter(m => m.hp > 0);
+      }
+
+      function dealDamageToHero(side, dmg) {
+        const s = state[side];
+        s.hp -= dmg;
+        const box = side === 'enemy' ? el.enemyBossBox : el.playerStatusBox;
+        showFloating(box, `-${dmg}`, '#fb7185');
+        shakeEl(box);
+        checkVictory();
+      }
+
+      function healHero(side, amount) {
+        const s = state[side];
+        const actual = Math.min(amount, s.maxHp - s.hp);
+        s.hp += actual;
+        const box = side === 'enemy' ? el.enemyBossBox : el.playerStatusBox;
+        showFloating(box, `+${actual || amount}`, '#4ade80');
+        AudioFX.heal();
+      }
+
+      function summonMinion(side, card) {
+        const s = state[side];
+        if (s.board.length >= MAX_BOARD) return false;
+        const minion = {
+          uid: 'm' + (uidCounter++),
+          cardId: card.id,
+          name: card.name,
+          icon: card.icon,
+          grad: card.grad,
+          atk: card.atk,
+          hp: card.hp,
+          maxHp: card.hp,
+          taunt: !!card.taunt,
+          charge: !!card.charge,
+          shield: false,
+          frozen: false,
+          canAttack: !!card.charge
+        };
+        s.board.push(minion);
+        AudioFX.play();
+        logMsg(`${side === 'player' ? '甘丹家' : '夜市霸主'} 上菜了【${card.name}】！`);
+
+        // 登場效果：臭豆腐惡臭光環
+        if (card.battlecryAoe) {
+          const oppSide = side === 'player' ? 'enemy' : 'player';
+          state[oppSide].board.forEach(m => dealDamageToMinion(oppSide, m, card.battlecryAoe));
+          cleanupDead();
+          logMsg(`【臭豆腐】惡臭光環！敵方全場受到 ${card.battlecryAoe} 點傷害！`);
+        }
+
+        // 檢查我方「肉燥飯＋台式打豬飯」連擊
+        if (side === 'player') {
+          const hasLurou = s.board.some(m => m.cardId === 'luroufan');
+          const hasDazhu = s.board.some(m => m.cardId === 'dazhufan');
+          if (hasLurou && hasDazhu && (card.id === 'luroufan' || card.id === 'dazhufan')) {
+            triggerGandanCombo('肉燥飯＋台式打豬飯');
+          }
+        }
+        return true;
+      }
+
+      function playSpellCard(side, card, targetInfo = null) {
+        const s = state[side];
+        const oppSide = side === 'player' ? 'enemy' : 'player';
+        if (card.isDrink) s.drinkPlayedThisTurn = true;
+
+        switch (card.id) {
+          case 'hedinghong': {
+            healHero(side, 4);
+            drawCard(side, 1);
+            logMsg(`${side === 'player' ? '甘丹家' : '夜市霸主'} 喝了【喝頂紅】，恢復 4 口碑並抽 1 張牌！`);
+            // 場上有肉燥飯時喝頂紅觸發連擊
+            if (side === 'player' && s.board.some(m => m.cardId === 'luroufan')) {
+              triggerGandanCombo('肉燥飯＋喝頂紅');
+            }
+            break;
+          }
+          case 'liangfen': {
+            if (targetInfo && targetInfo.kind === 'ally_minion') {
+              targetInfo.minion.hp += 3;
+              targetInfo.minion.maxHp += 3;
+              targetInfo.minion.shield = true;
+              const dom = document.querySelector(`[data-minion-uid="${targetInfo.minion.uid}"]`);
+              showFloating(dom, '+0/+3 護盾', '#2dd4bf');
+              AudioFX.heal();
+              logMsg(`【甘丹涼粉】冰鎮了【${targetInfo.minion.name}】(+0/+3 與護盾)！`);
+            } else {
+              healHero(side, 3);
+              logMsg(`【甘丹涼粉】清涼解渴，恢復 3 點口碑！`);
+            }
+            break;
+          }
+          case 'egg': {
+            if (targetInfo && targetInfo.kind === 'ally_minion') {
+              targetInfo.minion.atk += 2;
+              targetInfo.minion.hp += 1;
+              targetInfo.minion.maxHp += 1;
+              const dom = document.querySelector(`[data-minion-uid="${targetInfo.minion.uid}"]`);
+              showFloating(dom, '+2/+1', '#fde047');
+              AudioFX.play();
+              logMsg(`加上【半熟荷包蛋】，【${targetInfo.minion.name}】獲得 +2/+1！`);
+            }
+            break;
+          }
+          case 'dongquan': {
+            if (targetInfo && targetInfo.kind === 'ally_minion') {
+              targetInfo.minion.atk += 3;
+              const dom = document.querySelector(`[data-minion-uid="${targetInfo.minion.uid}"]`);
+              showFloating(dom, '+3/+0', '#fb923c');
+              dealDamageToHero(oppSide, 1);
+              AudioFX.attack();
+              logMsg(`淋上【東泉辣椒醬】！【${targetInfo.minion.name}】+3/+0 並燙到對手 1 傷！`);
+            }
+            break;
+          }
+          case 'boba': {
+            logMsg(`【珍珠奶茶】連射 3 顆珍珠！`);
+            for (let i = 0; i < 3; i++) {
+              if (state.gameOver) break;
+              const oppBoard = state[oppSide].board;
+              if (oppBoard.length > 0 && Math.random() < 0.65) {
+                const randM = oppBoard[Math.floor(Math.random() * oppBoard.length)];
+                dealDamageToMinion(oppSide, randM, 1);
+                cleanupDead();
+              } else {
+                dealDamageToHero(oppSide, 1);
+              }
+            }
+            AudioFX.attack();
+            break;
+          }
+          case 'mango': {
+            if (targetInfo && targetInfo.kind === 'enemy_minion') {
+              dealDamageToMinion(oppSide, targetInfo.minion, 2);
+              targetInfo.minion.frozen = true;
+              targetInfo.minion.canAttack = false;
+              const dom = document.querySelector(`[data-minion-uid="${targetInfo.minion.uid}"]`);
+              showFloating(dom, '凍結 ❄️', '#38bdf8');
+              AudioFX.freeze();
+              cleanupDead();
+              logMsg(`【芒果冰】冰封了【${targetInfo.minion.name}】並造成 2 點傷害！`);
+            } else {
+              dealDamageToHero(oppSide, 2);
+              AudioFX.freeze();
+              logMsg(`【芒果冰】直接砸中敵方攤位，造成 2 點傷害！`);
+            }
+            break;
+          }
+        }
+      }
+
+      function executeAttack(attackerSide, attacker, targetKind, targetMinion = null) {
+        if (!attacker || !attacker.canAttack || attacker.frozen || state.gameOver) return;
+        const oppSide = attackerSide === 'player' ? 'enemy' : 'player';
+        const oppBoard = state[oppSide].board;
+        const hasTaunt = oppBoard.some(m => m.taunt);
+
+        if (hasTaunt) {
+          if (targetKind === 'hero' || (targetKind === 'minion' && !targetMinion.taunt)) {
+            if (attackerSide === 'player') {
+              logMsg('⚠️ 必須先攻擊有「嘲諷」的小吃（溫體牛肉湯）！');
+              AudioFX.tap();
+            }
+            return;
+          }
+        }
+
+        attacker.canAttack = false;
+        AudioFX.attack();
+
+        if (targetKind === 'hero') {
+          dealDamageToHero(oppSide, attacker.atk);
+          logMsg(`【${attacker.name}】直衝攤位，造成 ${attacker.atk} 點傷害！`);
+        } else if (targetKind === 'minion' && targetMinion) {
+          dealDamageToMinion(oppSide, targetMinion, attacker.atk);
+          dealDamageToMinion(attackerSide, attacker, targetMinion.atk);
+          logMsg(`【${attacker.name}】與【${targetMinion.name}】正面交鋒！`);
+          cleanupDead();
+        }
+        checkVictory();
+      }
+
+      // ============================================================
+      // 6. 回合切換與 AI 邏輯
+      // ============================================================
+      function startTurn(side) {
+        state.activeSide = side;
+        state.comboTriggeredThisTurn = false;
+        const s = state[side];
+        if (side === 'player') state.turn += 1;
+
+        s.maxMana = Math.min(10, s.maxMana + 1);
+        s.mana = s.maxMana;
+        drawCard(side, 1);
+
+        // 重置小吃攻擊與檢查「肉燥飯」被動（場上有飲料則 +1/+1）
+        const hadDrink = s.drinkPlayedThisTurn;
+        s.drinkPlayedThisTurn = false;
+
+        s.board.forEach(m => {
+          if (m.frozen) {
+            m.frozen = false;
+            m.canAttack = false;
+          } else {
+            m.canAttack = true;
+          }
+          if (m.cardId === 'luroufan' && hadDrink) {
+            m.atk += 1;
+            m.hp += 1;
+            m.maxHp += 1;
+            logMsg('【肉燥飯】搭配飲料，回合開始獲得 +1/+1！');
+          }
+        });
+
+        clearSelection();
+        render();
+      }
+
+      function clearSelection() {
+        state.selectedHandUid = null;
+        state.selectedMinionUid = null;
+      }
+
+      const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+      async function runEnemyTurn() {
+        if (state.gameOver) return;
+        state.busy = true;
+        render();
+
+        await sleep(550);
+        // 開始敵方回合
+        state.activeSide = 'enemy';
+        const e = state.enemy;
+        e.maxMana = Math.min(10, e.maxMana + 1);
+        e.mana = e.maxMana;
+        e.drinkPlayedThisTurn = false;
+        drawCard('enemy', 1);
+        e.board.forEach(m => {
+          if (m.frozen) {
+            m.frozen = false;
+            m.canAttack = false;
+          } else {
+            m.canAttack = true;
+          }
+        });
+        logMsg('夜市霸主正在備料出餐...');
+        render();
+        await sleep(600);
+
+        // AI 出牌階段
+        let playedAny = true;
+        while (playedAny && !state.gameOver) {
+          playedAny = false;
+          const playable = e.hand.filter(c => {
+            if (c.cost > e.mana) return false;
+            if (c.type === '主食') return e.board.length < MAX_BOARD;
+            if (c.targetType === 'ally_minion') return e.board.length > 0;
+            return true;
+          }).sort((a, b) => b.cost - a.cost);
+
+          if (playable.length === 0) break;
+          const card = playable[0];
+          e.mana -= card.cost;
+          e.hand = e.hand.filter(c => c.uid !== card.uid);
+
+          if (card.type === '主食') {
+            summonMinion('enemy', card);
+          } else if (card.targetType === 'ally_minion') {
+            const target = e.board[0];
+            playSpellCard('enemy', card, { kind: 'ally_minion', minion: target });
+          } else if (card.targetType === 'ally_or_hero') {
+            if (e.board.length > 0 && e.hp > 12) {
+              playSpellCard('enemy', card, { kind: 'ally_minion', minion: e.board[0] });
+            } else {
+              playSpellCard('enemy', card, { kind: 'hero' });
+            }
+          } else if (card.targetType === 'enemy_any') {
+            if (state.player.board.length > 0) {
+              const target = [...state.player.board].sort((a, b) => b.atk - a.atk)[0];
+              playSpellCard('enemy', card, { kind: 'enemy_minion', minion: target });
+            } else {
+              playSpellCard('enemy', card, { kind: 'hero' });
+            }
+          } else {
+            playSpellCard('enemy', card);
+          }
+
+          playedAny = true;
+          render();
+          await sleep(650);
+        }
+
+        // AI 攻擊階段
+        const attackers = [...e.board].filter(m => m.canAttack && !m.frozen);
+        for (const m of attackers) {
+          if (state.gameOver) break;
+          if (m.hp <= 0 || !e.board.includes(m)) continue;
+
+          const tauntTargets = state.player.board.filter(pm => pm.taunt);
+          if (tauntTargets.length > 0) {
+            executeAttack('enemy', m, 'minion', tauntTargets[0]);
+          } else if (state.player.board.length > 0) {
+            // 若能斬殺就直接打臉，否則優先交換有利目標
+            if (m.atk >= state.player.hp) {
+              executeAttack('enemy', m, 'hero');
+            } else {
+              const favorable = state.player.board.find(pm => m.atk >= pm.hp && pm.atk < m.hp);
+              if (favorable) {
+                executeAttack('enemy', m, 'minion', favorable);
+              } else {
+                executeAttack('enemy', m, 'hero');
+              }
+            }
+          } else {
+            executeAttack('enemy', m, 'hero');
+          }
+          render();
+          await sleep(620);
+        }
+
+        if (!state.gameOver) {
+          state.busy = false;
+          startTurn('player');
+          logMsg('輪到你了！請點選卡片出餐。');
+          render();
+        }
+      }
+
+      // ============================================================
+      // 7. 互動處理（Tap-to-Play）
+      // ============================================================
+      function handleHandCardClick(card) {
+        if (state.gameOver || state.busy || state.activeSide !== 'player') return;
+        AudioFX.tap();
+
+        if (card.cost > state.player.mana) {
+          logMsg(`🔥 火力不足！需要 ${card.cost} 點火力。`);
+          return;
+        }
+        if (card.type === '主食' && state.player.board.length >= MAX_BOARD) {
+          logMsg('攤位已經擺滿 4 道小吃了！');
+          return;
+        }
+        if (card.targetType === 'ally_minion' && state.player.board.length === 0) {
+          logMsg('場上沒有可以加料的友方小吃！');
+          return;
+        }
+
+        // 無需目標的法術卡（喝頂紅、珍珠奶茶）：點兩下或直接點選立即施放
+        if (card.type !== '主食' && card.targetType === 'none') {
+          state.player.mana -= card.cost;
+          state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+          playSpellCard('player', card);
+          clearSelection();
+          render();
+          return;
+        }
+
+        // 若再次點選同一張主食卡，直接上菜
+        if (state.selectedHandUid === card.uid && card.type === '主食') {
+          state.player.mana -= card.cost;
+          state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+          summonMinion('player', card);
+          clearSelection();
+          render();
+          return;
+        }
+
+        // 切換選取狀態
+        state.selectedMinionUid = null;
+        state.selectedHandUid = (state.selectedHandUid === card.uid) ? null : card.uid;
+        render();
+      }
+
+      function handlePlayerBoardClick() {
+        if (!state.selectedHandUid || state.busy || state.activeSide !== 'player') return;
+        const card = state.player.hand.find(c => c.uid === state.selectedHandUid);
+        if (!card || card.type !== '主食') return;
+        if (state.player.board.length >= MAX_BOARD) return;
+
+        state.player.mana -= card.cost;
+        state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+        summonMinion('player', card);
+        clearSelection();
+        render();
+      }
+
+      function handlePlayerMinionClick(minion, ev) {
+        ev.stopPropagation();
+        if (state.gameOver || state.busy || state.activeSide !== 'player') return;
+
+        // 若手牌已選中「加料」或「甘丹涼粉」，則對該小吃施放
+        if (state.selectedHandUid) {
+          const card = state.player.hand.find(c => c.uid === state.selectedHandUid);
+          if (card && (card.targetType === 'ally_minion' || card.targetType === 'ally_or_hero')) {
+            state.player.mana -= card.cost;
+            state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+            playSpellCard('player', card, { kind: 'ally_minion', minion });
+            clearSelection();
+            render();
+            return;
+          }
+          if (card && card.type === '主食') {
+            handlePlayerBoardClick();
+            return;
+          }
+        }
+
+        // 否則選取準備攻擊的小吃
+        if (!minion.canAttack || minion.frozen) {
+          logMsg(minion.frozen ? '❄️ 這道小吃被凍結了！' : '這道小吃這回合已經出擊或正在備料。');
+          return;
+        }
+        AudioFX.tap();
+        state.selectedHandUid = null;
+        state.selectedMinionUid = (state.selectedMinionUid === minion.uid) ? null : minion.uid;
+        render();
+      }
+
+      function handleEnemyMinionClick(minion, ev) {
+        ev.stopPropagation();
+        if (state.gameOver || state.busy || state.activeSide !== 'player') return;
+
+        // 若選中了傷害法術（芒果冰）
+        if (state.selectedHandUid) {
+          const card = state.player.hand.find(c => c.uid === state.selectedHandUid);
+          if (card && card.targetType === 'enemy_any') {
+            state.player.mana -= card.cost;
+            state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+            playSpellCard('player', card, { kind: 'enemy_minion', minion });
+            clearSelection();
+            render();
+            return;
+          }
+        }
+
+        // 若選中了我方攻擊者
+        if (state.selectedMinionUid) {
+          const attacker = state.player.board.find(m => m.uid === state.selectedMinionUid);
+          if (attacker) {
+            executeAttack('player', attacker, 'minion', minion);
+            clearSelection();
+            render();
+          }
+        }
+      }
+
+      function handleEnemyHeroClick() {
+        if (state.gameOver || state.busy || state.activeSide !== 'player') return;
+
+        if (state.selectedHandUid) {
+          const card = state.player.hand.find(c => c.uid === state.selectedHandUid);
+          if (card && card.targetType === 'enemy_any') {
+            state.player.mana -= card.cost;
+            state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+            playSpellCard('player', card, { kind: 'hero' });
+            clearSelection();
+            render();
+            return;
+          }
+        }
+
+        if (state.selectedMinionUid) {
+          const attacker = state.player.board.find(m => m.uid === state.selectedMinionUid);
+          if (attacker) {
+            executeAttack('player', attacker, 'hero');
+            clearSelection();
+            render();
+          }
+        }
+      }
+
+      function handlePlayerHeroClick() {
+        if (state.gameOver || state.busy || state.activeSide !== 'player') return;
+        if (state.selectedHandUid) {
+          const card = state.player.hand.find(c => c.uid === state.selectedHandUid);
+          if (card && card.targetType === 'ally_or_hero') {
+            state.player.mana -= card.cost;
+            state.player.hand = state.player.hand.filter(c => c.uid !== card.uid);
+            playSpellCard('player', card, { kind: 'hero' });
+            clearSelection();
+            render();
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. 渲染函式
+      // ============================================================
+      function renderMinionSlot(minion, side, isValidTarget, isSelected) {
+        const div = document.createElement('button');
+        div.type = 'button';
+        div.setAttribute('data-minion-uid', minion.uid);
+        const readyCls = (side === 'player' && state.activeSide === 'player' && minion.canAttack && !minion.frozen) ? 'minion-ready' : '';
+        const tauntCls = minion.taunt ? 'minion-taunt' : '';
+        const frozenCls = minion.frozen ? 'minion-frozen' : '';
+        const targetCls = isValidTarget ? 'target-valid' : '';
+        const selCls = isSelected ? 'card-selected' : '';
+
+        div.className = `game-card relative flex flex-col items-center justify-between rounded-xl p-1.5 bg-gradient-to-b ${minion.grad} border border-amber-200/45 text-white min-h-[104px] sm:min-h-[118px] ${readyCls} ${tauntCls} ${frozenCls} ${targetCls} ${selCls}`;
+
+        div.innerHTML = `
+          <div class="w-full flex items-center justify-between text-[10px] font-black leading-none">
+            <span>${minion.taunt ? '🛡️' : (minion.charge ? '⚡' : '')}</span>
+            <span>${minion.shield ? '🫧' : (minion.frozen ? '❄️' : '')}</span>
+          </div>
+          <div class="text-3xl sm:text-4xl drop-shadow my-0.5">${minion.icon}</div>
+          <div class="text-[11px] font-black tracking-tight text-amber-100 truncate w-full text-center">${minion.name}</div>
+          <div class="w-full flex items-center justify-between mt-1">
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-400 text-stone-950 font-black text-[11px] leading-none shadow">${minion.atk}</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white font-black text-[11px] leading-none shadow">${minion.hp}</span>
+          </div>
+        `;
+
+        if (side === 'player') {
+          div.addEventListener('click', ev => handlePlayerMinionClick(minion, ev));
+        } else {
+          div.addEventListener('click', ev => handleEnemyMinionClick(minion, ev));
+        }
+        return div;
+      }
+
+      function renderEmptySlot(highlight, onClickFn) {
+        const div = document.createElement('div');
+        div.className = `rounded-xl border border-dashed ${highlight ? 'border-amber-300 bg-amber-400/15 target-valid cursor-pointer' : 'border-white/15 bg-black/20'} flex items-center justify-center text-white/25 text-xs min-h-[104px] sm:min-h-[118px]`;
+        div.textContent = highlight ? '放這裡' : '空位';
+        if (onClickFn) div.addEventListener('click', onClickFn);
+        return div;
+      }
+
+      function render() {
+        // 頂部與底部數值
+        el.enemyHp.textContent = state.enemy.hp;
+        el.enemyMana.textContent = state.enemy.mana;
+        el.enemyMaxMana.textContent = state.enemy.maxMana;
+        el.enemyDeckCount.textContent = state.enemy.deck.length;
+        el.enemyHandInfo.textContent = `敵方手牌：${state.enemy.hand.length}`;
+
+        el.playerHp.textContent = state.player.hp;
+        el.playerMana.textContent = state.player.mana;
+        el.playerMaxMana.textContent = state.player.maxMana;
+        el.playerDeckCount.textContent = state.player.deck.length;
+
+        el.turnBadge.textContent = state.activeSide === 'player'
+          ? `第 ${state.turn} 回合 • 我方`
+          : `第 ${state.turn} 回合 • 敵方`;
+        el.enemyTurnDot.classList.toggle('hidden', state.activeSide !== 'enemy');
+        el.endTurnBtn.disabled = state.busy || state.activeSide !== 'player' || state.gameOver;
+        el.endTurnBtn.classList.toggle('opacity-50', el.endTurnBtn.disabled);
+
+        const selectedCard = state.selectedHandUid
+          ? state.player.hand.find(c => c.uid === state.selectedHandUid)
+          : null;
+        const selectedAttacker = state.selectedMinionUid
+          ? state.player.board.find(m => m.uid === state.selectedMinionUid)
+          : null;
+
+        // 目標高亮判斷
+        const enemyHasTaunt = state.enemy.board.some(m => m.taunt);
+        const canTargetEnemyHero = !!(
+          (selectedCard && selectedCard.targetType === 'enemy_any') ||
+          (selectedAttacker && !enemyHasTaunt)
+        );
+        const canTargetPlayerHero = !!(selectedCard && selectedCard.targetType === 'ally_or_hero');
+
+        el.enemyBossBox.classList.toggle('target-valid', canTargetEnemyHero);
+        el.playerStatusBox.classList.toggle('target-valid', canTargetPlayerHero);
+
+        // 提示文字
+        el.cancelSelectBtn.classList.toggle('hidden', !selectedCard && !selectedAttacker);
+        if (selectedCard) {
+          if (selectedCard.type === '主食') {
+            el.selectionHint.textContent = `已選【${selectedCard.name}】：點選空位或再點卡片即可上菜`;
+          } else if (selectedCard.targetType === 'ally_minion') {
+            el.selectionHint.textContent = `已選【${selectedCard.name}】：請點選 1 道我方小吃加料`;
+          } else if (selectedCard.targetType === 'ally_or_hero') {
+            el.selectionHint.textContent = `已選【${selectedCard.name}】：點選我方小吃或我方攤位`;
+          } else if (selectedCard.targetType === 'enemy_any') {
+            el.selectionHint.textContent = `已選【${selectedCard.name}】：請點選敵方小吃或夜市霸主`;
+          }
+        } else if (selectedAttacker) {
+          el.selectionHint.textContent = enemyHasTaunt
+            ? `【${selectedAttacker.name}】出擊：請先攻擊嘲諷目標！`
+            : `【${selectedAttacker.name}】出擊：請點選敵方小吃或夜市霸主`;
+        } else {
+          el.selectionHint.textContent = '手牌（點選卡片再點選目標）';
+        }
+
+        // 渲染敵方場上
+        el.enemyBoard.innerHTML = '';
+        for (let i = 0; i < MAX_BOARD; i++) {
+          const m = state.enemy.board[i];
+          if (m) {
+            const valid = !!(
+              (selectedCard && selectedCard.targetType === 'enemy_any') ||
+              (selectedAttacker && (!enemyHasTaunt || m.taunt))
+            );
+            el.enemyBoard.appendChild(renderMinionSlot(m, 'enemy', valid, false));
+          } else {
+            el.enemyBoard.appendChild(renderEmptySlot(false));
+          }
+        }
+
+        // 渲染我方場上
+        el.playerBoard.innerHTML = '';
+        const highlightSummon = !!(selectedCard && selectedCard.type === '主食' && state.player.board.length < MAX_BOARD);
+        for (let i = 0; i < MAX_BOARD; i++) {
+          const m = state.player.board[i];
+          if (m) {
+            const valid = !!(selectedCard && (selectedCard.targetType === 'ally_minion' || selectedCard.targetType === 'ally_or_hero'));
+            const isSel = selectedAttacker && selectedAttacker.uid === m.uid;
+            el.playerBoard.appendChild(renderMinionSlot(m, 'player', valid, isSel));
+          } else {
+            el.playerBoard.appendChild(renderEmptySlot(highlightSummon, highlightSummon ? handlePlayerBoardClick : null));
+          }
+        }
+
+        // 渲染手牌
+        el.playerHand.innerHTML = '';
+        state.player.hand.forEach(card => {
+          const affordable = card.cost <= state.player.mana && state.activeSide === 'player' && !state.busy;
+          const isSel = state.selectedHandUid === card.uid;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `game-card shrink-0 w-[112px] sm:w-[122px] flex flex-col justify-between rounded-2xl p-2 bg-gradient-to-b ${card.grad} border-2 ${isSel ? 'card-selected' : (affordable ? 'border-amber-300/80' : 'border-stone-600 opacity-65')} text-left`;
+
+          const typeColor = card.type === '主食' ? 'bg-amber-400 text-stone-950' : (card.type === '手搖' ? 'bg-sky-300 text-stone-950' : 'bg-lime-300 text-stone-950');
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <span class="px-1.5 py-0.5 rounded-full bg-stone-950/85 border border-amber-300 text-amber-300 font-black text-xs leading-none">🔥${card.cost}</span>
+              <span class="px-1.5 py-0.5 rounded-md ${typeColor} font-black text-[10px] leading-none">${card.type}</span>
+            </div>
+            <div class="text-center my-1">
+              <div class="text-3xl leading-none drop-shadow">${card.icon}</div>
+              <div class="font-black text-xs text-amber-100 mt-1 truncate">${card.name}</div>
+            </div>
+            <p class="text-[10px] leading-tight text-amber-50/90 line-clamp-2 min-h-[26px]">${card.desc}</p>
+            <div class="flex items-center justify-between w-full mt-1.5 pt-1 border-t border-white/15">
+              ${card.type === '主食'
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-stone-950 font-black text-[11px] leading-none">${card.atk}</span>
+                   <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[11px] leading-none">${card.hp}</span>`
+                : `<span class="text-[10px] font-bold text-amber-200/90 w-full text-center">${card.targetType === 'none' ? '點選即施放' : '點選指定目標'}</span>`
+              }
+            </div>
+          `;
+          btn.addEventListener('click', () => handleHandCardClick(card));
+          el.playerHand.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 9. 初始化與事件綁定
+      // ============================================================
+      function initGame() {
+        uidCounter = 1;
+        state.turn = 1;
+        state.activeSide = 'player';
+        state.gameOver = false;
+        state.busy = false;
+        state.selectedHandUid = null;
+        state.selectedMinionUid = null;
+        state.comboTriggeredThisTurn = false;
+
+        state.player = {
+          hp: 30, maxHp: 30, mana: 2, maxMana: 2,
+          deck: shuffle(BASE_DECK_IDS).map(makeCardInstance),
+          hand: [], board: [], drinkPlayedThisTurn: false
+        };
+        state.enemy = {
+          hp: 30, maxHp: 30, mana: 2, maxMana: 2,
+          deck: shuffle(BASE_DECK_IDS).map(makeCardInstance),
+          hand: [], board: [], drinkPlayedThisTurn: false
+        };
+
+        drawCard('player', 4);
+        drawCard('enemy', 3);
+
+        el.resultModal.classList.add('hidden');
+        logMsg('夜市開市！點選下方小吃卡片開始對戰。');
+        render();
+      }
+
+      el.enemyBossBox.addEventListener('click', handleEnemyHeroClick);
+      el.playerStatusBox.addEventListener('click', handlePlayerHeroClick);
+      el.cancelSelectBtn.addEventListener('click', () => {
+        clearSelection();
+        AudioFX.tap();
+        render();
+      });
+      el.endTurnBtn.addEventListener('click', () => {
+        if (state.busy || state.activeSide !== 'player' || state.gameOver) return;
+        AudioFX.tap();
+        clearSelection();
+        runEnemyTurn();
+      });
+      el.muteBtn.addEventListener('click', () => {
+        AudioFX.muted = !AudioFX.muted;
+        el.muteBtn.textContent = AudioFX.muted ? '🔇' : '🔊';
+      });
+      el.restartMiniBtn.addEventListener('click', () => {
+        AudioFX.tap();
+        initGame();
+      });
+      el.playAgainBtn.addEventListener('click', () => {
+        AudioFX.tap();
+        initGame();
+      });
+
+      // 啟動遊戲
+      initGame();
+    })();
+  </script>
+</body>
+</html>
